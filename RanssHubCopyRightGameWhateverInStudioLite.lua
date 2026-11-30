@@ -282,6 +282,39 @@ local info = new("TextLabel", page, {LayoutOrder = nextOrder(), BackgroundColor3
 corner(info, 10)
 new("UIPadding", info, {PaddingTop = UDim.new(0, 8), PaddingBottom = UDim.new(0, 8), PaddingLeft = UDim.new(0, 10), PaddingRight = UDim.new(0, 10)})
 
+section("Persiapan")
+action("Cek & Pasang Saver", "Cek fitur Delta kamu, lalu pasang saver universal otomatis kalau Delta tidak punya saveinstance.", function()
+    task.spawn(function()
+        local checks = {
+            {"saveinstance", type(saveinstance) == "function"},
+            {"decompile", type(decompile) == "function"},
+            {"writefile", type(writefile) == "function"},
+            {"readfile", type(readfile) == "function"},
+            {"listfiles", type(listfiles) == "function"},
+            {"makefolder", type(makefolder) == "function"},
+            {"getnilinstances", type(getnilinstances) == "function"},
+            {"gethiddenproperty", type(gethiddenproperty) == "function"},
+        }
+        local lines = {}
+        for _, c in ipairs(checks) do table.insert(lines, (c[2] and "[OK] " or "[TIDAK ADA] ") .. c[1]) end
+        setStatus("Memasang saver universal...\n" .. table.concat(lines, "\n"), C.acc2)
+        local native = type(saveinstance) == "function" or (syn and type(syn.saveinstance) == "function")
+        local u = loadUSSI()
+        local msg = table.concat(lines, "\n") .. "\n\n"
+        if native then
+            msg = msg .. "saveinstance bawaan Delta tersedia."
+            if u then msg = msg .. "\nSaver universal juga terpasang sebagai cadangan." end
+            setStatus(msg, C.ok)
+        elseif u then
+            msg = msg .. "Delta tidak punya saveinstance, tapi saver universal BERHASIL dipasang. Silakan tekan Simpan."
+            setStatus(msg, C.ok)
+        else
+            msg = msg .. "Saver universal gagal diunduh. Cek internet / Delta belum mengizinkan HttpGet, lalu coba lagi."
+            setStatus(msg, C.bad)
+        end
+    end)
+end)
+
 section("Simpan")
 action("Simpan .rbxl (Game Penuh)", "Semua isi game: script, model, folder, terrain, dll.", function() doSave("rbxl") end)
 action("Simpan .rbxm (Model)", "Simpan target di bawah sebagai model.", function() doSave("rbxm") end)
