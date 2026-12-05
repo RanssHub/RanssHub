@@ -1,3 +1,154 @@
+--[[ Ranss Hub - ForceSave + Server Manager (1 file) | By Ranss
+- Dijalankan di EXECUTOR (client): panel ForceSave muncul.
+- Ditaruh sebagai Script di ServerScriptService (Studio): bagian Server Manager aktif (khusus game milikmu). ]]
+if game:GetService("RunService"):IsServer() then
+--[[ Ranss Server Manager | By Ranss
+TARUH sebagai Script di ServerScriptService pada game MILIKMU (lewat Roblox Studio).
+Fungsi: menyalin isi ServerStorage + ServerScriptService ke ReplicatedStorage/_RanssServerCopy
+supaya RanssForceSave (sisi client) bisa membacanya. Hanya pemilik game yang diizinkan. ]]
+local Players=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local SSS=game:GetService("ServerScriptService")
+local SS=game:GetService("ServerStorage")
+
+-- Tambahkan UserId lain yang boleh memakai (opsional), contoh: {12345678}
+local ALLOWED={}
+
+local MIRROR="_RanssServerCopy"
+local lastCall=0
+
+local function allowed(p)
+	if table.find(ALLOWED,p.UserId) then return true end
+	if game.CreatorType==Enum.CreatorType.User then
+		return p.UserId==game.CreatorId
+	end
+	local ok,rank=pcall(function() return p:GetRankInGroup(game.CreatorId) end)
+	return ok and rank==255
+end
+
+local rf=RS:FindFirstChild("RanssBridge")
+if not rf then
+	rf=Instance.new("RemoteFunction")
+	rf.Name="RanssBridge"
+	rf.Parent=RS
+end
+
+local function mirror()
+	local old=RS:FindFirstChild(MIRROR)
+	if old then old:Destroy() end
+	local root=Instance.new("Folder")
+	root.Name=MIRROR
+	local count=0
+	for name,svc in pairs({ServerStorage=SS,ServerScriptService=SSS}) do
+		local f=Instance.new("Folder")
+		f.Name=name
+		for _,c in ipairs(svc:GetChildren()) do
+			if c~=script and c.Name~=MIRROR then
+				local ok,cl=pcall(function() return c:Clone() end)
+				if ok and cl then
+					for _,d in ipairs(cl:GetDescendants()) do
+						if d:IsA("BaseScript") then d.Disabled=true end
+					end
+					if cl:IsA("BaseScript") then cl.Disabled=true end
+					cl.Parent=f
+					count+=1+#cl:GetDescendants()
+				end
+			end
+		end
+		f.Parent=root
+	end
+	root.Parent=RS
+	return count
+end
+
+rf.OnServerInvoke=function(player,cmd)
+	if not allowed(player) then return {ok=false,err="tidak diizinkan"} end
+	if cmd=="ping" then return {ok=true} end
+	if cmd=="mirror" then
+		if os.clock()-lastCall<5 then return {ok=false,err="tunggu beberapa detik"} end
+		lastCall=os.clock()
+		local ok,n=pcall(mirror)
+		if ok then return {ok=true,n=n} end
+		return {ok=false,err=tostring(n)}
+	end
+	return {ok=false,err="perintah tidak dikenal"}
+end
+
+return
+end
+local SERVER_SRC=[==[
+--[[ Ranss Server Manager | By Ranss
+TARUH sebagai Script di ServerScriptService pada game MILIKMU (lewat Roblox Studio).
+Fungsi: menyalin isi ServerStorage + ServerScriptService ke ReplicatedStorage/_RanssServerCopy
+supaya RanssForceSave (sisi client) bisa membacanya. Hanya pemilik game yang diizinkan. ]]
+local Players=game:GetService("Players")
+local RS=game:GetService("ReplicatedStorage")
+local SSS=game:GetService("ServerScriptService")
+local SS=game:GetService("ServerStorage")
+
+-- Tambahkan UserId lain yang boleh memakai (opsional), contoh: {12345678}
+local ALLOWED={}
+
+local MIRROR="_RanssServerCopy"
+local lastCall=0
+
+local function allowed(p)
+	if table.find(ALLOWED,p.UserId) then return true end
+	if game.CreatorType==Enum.CreatorType.User then
+		return p.UserId==game.CreatorId
+	end
+	local ok,rank=pcall(function() return p:GetRankInGroup(game.CreatorId) end)
+	return ok and rank==255
+end
+
+local rf=RS:FindFirstChild("RanssBridge")
+if not rf then
+	rf=Instance.new("RemoteFunction")
+	rf.Name="RanssBridge"
+	rf.Parent=RS
+end
+
+local function mirror()
+	local old=RS:FindFirstChild(MIRROR)
+	if old then old:Destroy() end
+	local root=Instance.new("Folder")
+	root.Name=MIRROR
+	local count=0
+	for name,svc in pairs({ServerStorage=SS,ServerScriptService=SSS}) do
+		local f=Instance.new("Folder")
+		f.Name=name
+		for _,c in ipairs(svc:GetChildren()) do
+			if c~=script and c.Name~=MIRROR then
+				local ok,cl=pcall(function() return c:Clone() end)
+				if ok and cl then
+					for _,d in ipairs(cl:GetDescendants()) do
+						if d:IsA("BaseScript") then d.Disabled=true end
+					end
+					if cl:IsA("BaseScript") then cl.Disabled=true end
+					cl.Parent=f
+					count+=1+#cl:GetDescendants()
+				end
+			end
+		end
+		f.Parent=root
+	end
+	root.Parent=RS
+	return count
+end
+
+rf.OnServerInvoke=function(player,cmd)
+	if not allowed(player) then return {ok=false,err="tidak diizinkan"} end
+	if cmd=="ping" then return {ok=true} end
+	if cmd=="mirror" then
+		if os.clock()-lastCall<5 then return {ok=false,err="tunggu beberapa detik"} end
+		lastCall=os.clock()
+		local ok,n=pcall(mirror)
+		if ok then return {ok=true,n=n} end
+		return {ok=false,err=tostring(n)}
+	end
+	return {ok=false,err="perintah tidak dikenal"}
+end
+]==]
 --[[ Ranss Hub - ForceSave v2 | By Ranss
 Menyimpan game TANPA saveinstance (menulis sendiri .rbxlx / .rbxmx).
 Hasil: Delta/Workspace/Ranss/BuatanMuRbxmRbxl/ ]]
@@ -146,6 +297,11 @@ end
 -- ===================== STATE =====================
 local SERV={"Workspace","Lighting","ReplicatedFirst","ReplicatedStorage","ServerScriptService","ServerStorage","StarterGui","StarterPack","StarterPlayer","SoundService","Teams"}
 local SERVER_ONLY={ServerScriptService=true,ServerStorage=true}
+local RSsvc=game:GetService("ReplicatedStorage")
+local function mirrorFolder(name)
+	local r=RSsvc:FindFirstChild("_RanssServerCopy")
+	return r and r:FindFirstChild(name)
+end
 local use={}
 for _,n in ipairs(SERV) do use[n]=(n~="Teams") end
 local excluded={}
@@ -158,11 +314,15 @@ local function skip(inst,isRoot)
 	if excluded[inst] then return true end
 	local cn=inst.ClassName
 	if SKIPCLASS[cn] then return true end
-	if inst.Name:sub(1,5)=="Ranss" then return true end
+	if inst.Name:sub(1,5)=="Ranss" or inst.Name=="_RanssServerCopy" then return true end
 	if cn=="Model" and Players:GetPlayerFromCharacter(inst) then return true end
 	return not creatable(cn)
 end
 local function childrenOf(inst)
+	if SERVER_ONLY[inst.ClassName] then
+		local f=mirrorFolder(inst.ClassName)
+		return f and f:GetChildren() or {}
+	end
 	local list=inst:GetChildren()
 	if opts.playergui and inst.ClassName=="StarterGui" then
 		local pg=lp:FindFirstChildOfClass("PlayerGui")
@@ -381,7 +541,7 @@ local order=0
 local function addRow(inst,name,depth,included,isService,svcOn)
 	order=order+1
 	local kids=0
-	if inst and not SERVER_ONLY[name] then pcall(function() kids=#inst:GetChildren() end) end
+	if inst then pcall(function() kids=#childrenOf(inst) end) end
 	local letter,col="?",Color3.fromRGB(150,150,170)
 	if inst then
 		local ok,l,c=pcall(iconFor,inst)
@@ -397,7 +557,7 @@ local function addRow(inst,name,depth,included,isService,svcOn)
 	local ic=N("TextLabel",{Position=UDim2.fromOffset(x+22,5),Size=UDim2.fromOffset(18,18),BackgroundColor3=col,Text=letter,TextColor3=Color3.new(1,1,1),Font=Enum.Font.GothamBlack,TextSize=9},row)
 	corner(ic,5)
 	local label=name
-	if SERVER_ONLY[name] then label=name.."  (server: kosong)" end
+	if SERVER_ONLY[name] then label=name..(mirrorFolder(name) and "  (server: Manager)" or "  (server: kosong)") end
 	N("TextLabel",{Position=UDim2.fromOffset(x+46,0),Size=UDim2.new(1,-(x+46)-60,1,0),BackgroundTransparency=1,Text=label,TextColor3=included and TXTC or SUB,Font=isService and Enum.Font.GothamBold or Enum.Font.Gotham,
 		TextSize=12,TextXAlignment=Enum.TextXAlignment.Left,TextTruncate=Enum.TextTruncate.AtEnd},row)
 	if kids>0 then
@@ -437,12 +597,12 @@ rebuild=function()
 		if not (ok and s) then s=nil end
 		if s then
 			addRow(s,name,0,use[name],true)
-			if expanded[s] and use[name] and not SERVER_ONLY[name] then
-				local okc,kids=pcall(function() return s:GetChildren() end)
+			if expanded[s] and use[name] then
+				local okc,kids=pcall(function() return childrenOf(s) end)
 				if okc then
 					for i,k in ipairs(kids) do
 						if i>200 then break end
-						walk(k,1,true)
+						if k.Name~="_RanssServerCopy" then walk(k,1,true) end
 					end
 				end
 			end
@@ -468,6 +628,32 @@ end
 toggle("Ambil source script","scripts")
 toggle("Sertakan GUI aktif (PlayerGui)","playergui")
 toggle("Tambah script 'By Ranss' di Workspace","mark")
+abtn("Ekspor Server Manager (.rbxmx)",function()
+	if type(writefile)~="function" then setStatus("Executor tidak punya writefile.") return end
+	pcall(function() if not isfolder("Ranss") then makefolder("Ranss") end if not isfolder(DIR) then makefolder(DIR) end end)
+	local x='<roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">\n<Item class="Script" referent="RBX1"><Properties><string name="Name">RanssServerManager</string><ProtectedString name="Source"><![CDATA['..SERVER_SRC..']]></ProtectedString></Properties></Item>\n</roblox>'
+	writefile(DIR.."/RanssServerManager.rbxmx",x)
+	setStatus("Diekspor ke Delta/Workspace/"..DIR.."/RanssServerManager.rbxmx. Di Studio: Insert from File ke ServerScriptService.")
+end,Color3.fromRGB(0,120,170))
+abtn("Salin kode Server Manager",function()
+	if setclipboard then setclipboard(SERVER_SRC) setStatus("Kode Manager disalin. Tempel ke Script di ServerScriptService (Studio).") else setStatus("Clipboard tidak didukung.") end
+end)
+abtn("Sinkronkan Server (Manager)",function()
+	local rf=RSsvc:FindFirstChild("RanssBridge")
+	if not rf then setStatus("RanssServerManager belum terpasang di game ini.") return end
+	setStatus("Meminta server menyalin ServerStorage & ServerScriptService...")
+	task.spawn(function()
+		local ok,res=pcall(function() return rf:InvokeServer("mirror") end)
+		if ok and type(res)=="table" and res.ok then
+			RSsvc:WaitForChild("_RanssServerCopy",8)
+			task.wait(1.5)
+			rebuild()
+			setStatus("Server tersinkron: "..tostring(res.n).." objek disalin ke Explorer.")
+		else
+			setStatus("Gagal: "..tostring(ok and type(res)=="table" and res.err or res))
+		end
+	end)
+end,Color3.fromRGB(0,120,170))
 abtn("Simpan Game (.rbxlx)",function()
 	local roots={}
 	for _,name in ipairs(SERV) do
@@ -496,7 +682,7 @@ abtn("Simpan objek di path (.rbxmx)",function()
 end)
 abtn("Batalkan",function() cancel=true setStatus("Membatalkan...") end,Color3.fromRGB(180,60,70))
 aorder=aorder+1
-N("TextLabel",{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Text="ServerScriptService dan ServerStorage ikut dibuat di file, tetapi isinya kosong: data server tidak bisa dibaca dari client. Terrain dan Union juga tidak ikut tersimpan. Gunakan hanya untuk game milikmu.",
+N("TextLabel",{Size=UDim2.new(1,0,0,0),AutomaticSize=Enum.AutomaticSize.Y,BackgroundTransparency=1,Text="ServerScriptService dan ServerStorage kosong kecuali RanssServerManager terpasang di game milikmu (lalu tekan Sinkronkan Server). Source script server tetap tidak terbaca. Terrain dan Union tidak ikut tersimpan.",
 	TextColor3=SUB,Font=Enum.Font.Gotham,TextSize=10,TextWrapped=true,TextXAlignment=Enum.TextXAlignment.Left,LayoutOrder=aorder},actP)
 
 showTab("Explorer")
